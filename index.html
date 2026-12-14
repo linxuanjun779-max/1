@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PERSONAL PORTAL — 林宣均的個人品牌入口與 3D 桌寵</title>
+  <meta name="description" content="林宣均 (Xuanjun Lin) 的個人品牌入口網站，搭載專屬 3D 鬍子史努比桌面寵物。">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --space-dark: #1a0f14;
+      --card-bg: rgba(30, 15, 25, 0.65);
+      --card-border: rgba(244, 114, 182, 0.25);
+      --card-glow: rgba(244, 114, 182, 0.4);
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --accent: #F472B6;
+      --accent-purple: #EC4899;
+    }
+
+    body {
+      color: var(--text-primary);
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23F472B6' stroke='%23FFF' stroke-width='1.5' stroke-linejoin='round' d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'/%3E%3C/svg%3E") 12 12, auto;
+      background-color: var(--space-dark);
+    }
+
+    a, button, .portal-card-interactive, input, textarea {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23EC4899' stroke='%23FFF' stroke-width='1.5' stroke-linejoin='round' d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'/%3E%3C/svg%3E") 12 12, pointer !important;
+    }
+
+    .bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: -3;
+      opacity: 0.85;
+    }
+
+    .bg-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(135deg, rgba(30, 10, 20, 0.65) 0%, rgba(50, 15, 35, 0.75) 100%);
+      backdrop-filter: blur(3px);
+      z-index: -2;
+    }
+
+    /* 桌寵專用 Canvas 浮動容器 */
+    #pet-canvas-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 220px;
+      height: 220px;
+      z-index: 50;
+      pointer-events: none;
+      filter: drop-shadow(0 10px 20px rgba(244, 114, 182, 0.4));
+      transition: transform 0.3s ease;
+    }
+    #pet-canvas-container:hover {
+      transform: scale(1.05);
+    }
+
+    /* 滑鼠移動流星軌跡特效 */
+    .shooting-star {
+      position: fixed;
+      pointer-events: none;
+      width: 18px;
+      height: 18px;
+      background: radial-gradient(circle, #FFFFFF 0%, #F472B6 40%, rgba(236,72,153,0.8) 70%, transparent 100%);
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      transform: translate(-50%, -50%) scale(1);
+      animation: starStreamAnimation 0.6s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+      z-index: 9999;
+      box-shadow: 0 0 12px rgba(244, 114, 182, 0.8), 0 0 24px rgba(236, 72, 153, 0.5);
+    }
+
+    @keyframes starStreamAnimation {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.4) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.1) rotate(180deg);
+      }
+    }
+
+    /* 卡片樣式 */
+    .portal-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    .portal-card-interactive {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      backdrop-filter: blur(12px);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .portal-card-interactive:hover {
+      border-color: var(--accent);
+      background-color: rgba(50, 20, 40, 0.8);
+      box-shadow: 0 0 20px var(--card-glow), inset 0 0 10px rgba(255,255,255,0.05);
+      transform: translateY(-3px);
+    }
+
+    .header-glow {
+      border-bottom: 1px solid rgba(244, 114, 182, 0.3);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 3D 旋轉立體 Logo 框架 */
+    .logo-3d-wrapper {
+      perspective: 1000px;
+      width: 44px;
+      height: 44px;
+      margin-right: 12px;
+    }
+    
+    .logo-3d-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: spin3D 8s linear infinite;
+    }
+    
+    .logo-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2.5px solid rgba(244, 114, 182, 0.95);
+      box-shadow: 0 0 15px rgba(244, 114, 182, 0.7);
+      overflow: hidden;
+      backface-visibility: hidden;
+      background-color: #1a0f14;
+    }
+
+    .logo-face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    .logo-front { transform: translateZ(5px); }
+    .logo-back { transform: rotateY(180deg) translateZ(5px); }
+    
+    .logo-edge {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F472B6, #EC4899);
+      box-shadow: inset 0 0 8px rgba(0,0,0,0.8);
+    }
+
+    @keyframes spin3D {
+      0% { transform: rotateX(15deg) rotateY(0deg); }
+      100% { transform: rotateX(15deg) rotateY(360deg); }
+    }
+
+    .avatar-container {
+      box-shadow: 0 0 25px rgba(244, 114, 182, 0.5), inset 0 0 15px rgba(255,255,255,0.3);
+      border-color: rgba(236, 72, 153, 0.6);
+      animation: float 6s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .name-gradient {
+      background: linear-gradient(135deg, #FDE2E4 0%, #F472B6 50%, #EC4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(244, 114, 182, 0.3);
+    }
+
+    .tab-btn {
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      transition: all 0.3s ease;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      text-shadow: 0 0 10px rgba(244, 114, 182, 0.5);
+    }
+    
+    .tab-btn:hover:not(.active) {
+      color: var(--text-primary);
+    }
+
+    .modal-backdrop {
+      background-color: rgba(20, 5, 15, 0.85);
+      backdrop-filter: blur(12px);
+    }
+    
+    input, textarea {
+      background-color: rgba(40, 15, 30, 0.6) !important;
+      border: 1px solid rgba(236, 72, 153, 0.3) !important;
+      transition: all 0.3s ease;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 15px rgba(244, 114, 182, 0.3) !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen relative">
+
+  <!-- 背景影片 -->
+  <video autoplay muted loop playsinline class="bg-video">
+    <source src="https://www.image2url.com/r2/default/videos/1793345888617-16c38dd7-5b73-4c57-9b44-0052cc2ab55f.mp4" type="video/mp4">
+  </video>
+  <div class="bg-overlay"></div>
+
+  <!-- 3D 桌面寵物容器 -->
+  <div id="pet-canvas-container" title="3D 鬍子史努比桌寵：會跟隨滑鼠、跑步、跳躍與擺動！"></div>
+
+  <!-- 頁首 -->
+  <header class="w-full bg-[#1a0f14]/80 backdrop-blur-lg sticky top-0 z-40 header-glow">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center">
+        <!-- 3D Logo -->
+        <div class="logo-3d-wrapper shrink-0">
+          <div class="logo-3d-inner">
+            <div class="logo-edge" style="transform: translateZ(4px)"></div>
+            <div class="logo-edge" style="transform: translateZ(2px)"></div>
+            <div class="logo-edge" style="transform: translateZ(0px)"></div>
+            <div class="logo-edge" style="transform: translateZ(-2px)"></div>
+            <div class="logo-edge" style="transform: translateZ(-4px)"></div>
+            
+            <div class="logo-face logo-front">
+              <img src="https://scontent.frmq9-1.fna.fbcdn.net/v/t1.15752-9/851110462_2092720911450068_3643165216073122855_n.jpg?stp=dst-jpg_s960x960_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=9f807c&_nc_ohc=vyREBV3kxREQ7kNvwGgXm6q&_nc_oc=AdoFxvwPfnpdTyjbmzl0SyrWSkBW-14zMVbwZ23lSvE7YYvVUCChEcEL7lHJ3d1BcaI&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=scontent.frmq9-1.fna&_nc_ss=7a22e&oh=03_Q7cD6gGU1YsY-nCG7lhHCvBrtkhJiNLz89iDQLnQSnYGbuy_OQ&oe=6B0169EE" alt="Logo Front">
+            </div>
+            <div class="logo-face logo-back">
+              <img src="https://scontent.frmq9-1.fna.fbcdn.net/v/t1.15752-9/851110462_2092720911450068_3643165216073122855_n.jpg?stp=dst-jpg_s960x960_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=9f807c&_nc_ohc=vyREBV3kxREQ7kNvwGgXm6q&_nc_oc=AdoFxvwPfnpdTyjbmzl0SyrWSkBW-14zMVbwZ23lSvE7YYvVUCChEcEL7lHJ3d1BcaI&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=scontent.frmq9-1.fna&_nc_ss=7a22e&oh=03_Q7cD6gGU1YsY-nCG7lhHCvBrtkhJiNLz89iDQLnQSnYGbuy_OQ&oe=6B0169EE" alt="Logo Back">
+            </div>
+          </div>
+        </div>
+
+        <span id="header-brand-title" class="text-sm font-bold tracking-wide text-white drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]">林宣均 Personal Portal</span>
+      </div>
+      <div class="text-xs font-mono tracking-widest text-[#F472B6] uppercase drop-shadow-[0_0_2px_rgba(244,114,182,0.8)]">
+        PET EDITION
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區塊 -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 relative z-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- 左側：個人資訊面板 -->
+      <section class="lg:col-span-4 flex flex-col space-y-6">
+        <div class="portal-card p-6 sm:p-8 flex flex-col items-center text-center">
+          
+          <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-[#1A1A1A] border-[3px] mb-6 flex items-center justify-center relative avatar-container z-10">
+            <img id="profile-avatar" src="https://scontent.frmq9-1.fna.fbcdn.net/v/t1.15752-9/851110462_2092720911450068_3643165216073122855_n.jpg?stp=dst-jpg_s960x960_tt6&_nc_cat=108&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=9f807c&_nc_ohc=vyREBV3kxREQ7kNvwGgXm6q&_nc_oc=AdoFxvwPfnpdTyjbmzl0SyrWSkBW-14zMVbwZ23lSvE7YYvVUCChEcEL7lHJ3d1BcaI&_nc_ad=z-m&_nc_cid=0&_nc_zt=23&_nc_ht=scontent.frmq9-1.fna&_nc_ss=7a22e&oh=03_Q7cD6gGU1YsY-nCG7lhHCvBrtkhJiNLz89iDQLnQSnYGbuy_OQ&oe=6B0169EE" alt="個人照片" class="w-full h-full object-cover">
+          </div>
+
+          <h1 id="profile-english-name" class="text-3xl font-extrabold tracking-tight mb-1 name-gradient">Xuanjun Lin</h1>
+          <h2 id="profile-chinese-name" class="text-base font-medium text-[#CBD5E1] mb-5 tracking-widest">林宣均</h2>
+          
+          <div class="inline-flex items-center px-4 py-1.5 rounded-full bg-[#501535]/60 border border-[#EC4899]/50 text-xs text-[#FDE2E4] mb-6 shadow-[0_0_10px_rgba(236,72,153,0.3)]">
+            <i class="fa-solid fa-location-dot text-[#F472B6] mr-2"></i>
+            <span id="profile-location">台中市，台灣</span>
+          </div>
+
+          <div class="w-full border-t border-[rgba(244,114,182,0.15)] my-2"></div>
+
+          <div class="w-full text-left mt-4 space-y-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-[#F472B6] block mb-2">關於我</span>
+              <p id="profile-bio" class="text-sm text-[#F8FAFC] leading-relaxed font-light">
+                你好！我是林宣均。歡迎來到我的個人品牌入口，右下角有陪伴你的專屬 3D 鬍子史努比桌寵！
+              </p>
+            </div>
+
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-[#F472B6] block mb-2">電子郵件</span>
+              <a id="profile-email-link" href="mailto:linxuanjun779@gmail.com" class="text-sm text-[#F472B6] hover:text-white hover:drop-shadow-[0_0_8px_rgba(244,114,182,0.8)] transition-all break-all inline-block">
+                linxuanjun779@gmail.com
+              </a>
+            </div>
+          </div>
+
+          <div class="w-full border-t border-[rgba(244,114,182,0.15)] my-4"></div>
+
+          <div class="w-full text-left mt-2">
+            <p id="profile-quote" class="text-xs italic text-[#CBD5E1] leading-relaxed">
+              「人心中仍須保有混沌，才能誕生一顆會跳舞的星。」
+            </p>
+            <p id="profile-quote-author" class="text-xs text-right text-[#F472B6] mt-2 font-mono">
+              — Nietzsche
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 右側：分頁切換內容區 -->
+      <section class="lg:col-span-8 flex flex-col">
+        
+        <div class="flex border-b border-[rgba(244,114,182,0.2)] mb-8 space-x-8">
+          <button id="tab-btn-social" onclick="switchTab('social')" class="tab-btn active pb-3 text-sm font-bold tracking-wide focus:outline-none">
+            <i class="fa-solid fa-heart mr-1"></i> 社群連結
+          </button>
+          <button id="tab-btn-guestbook" onclick="switchTab('guestbook')" class="tab-btn pb-3 text-sm font-bold tracking-wide focus:outline-none">
+            <i class="fa-regular fa-comments mr-1"></i> 留言板
+          </button>
+          <button id="tab-btn-about" onclick="switchTab('about')" class="tab-btn pb-3 text-sm font-bold tracking-wide focus:outline-none">
+            <i class="fa-solid fa-user mr-1"></i> 關於我
+          </button>
+        </div>
+
+        <!-- TAB 1: 社群連結 -->
+        <div id="tab-content-social" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            
+            <!-- Instagram -->
+            <a id="social-link-instagram" href="https://instagram.com/jun2nn_" target="_blank" class="portal-card-interactive p-5 flex items-start space-x-4 group">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] flex items-center justify-center shrink-0 text-white shadow-lg group-hover:scale-110 transition-transform">
+                <i class="fa-brands fa-instagram text-2xl"></i>
+              </div>
+              <div class="flex-grow min-w-0 mt-1">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-sm font-bold text-white truncate">Instagram</h3>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-xs text-[#F472B6] opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </div>
+                <p class="text-xs text-[#CBD5E1] font-mono">@jun2nn_</p>
+              </div>
+            </a>
+
+            <!-- Facebook -->
+            <a id="social-link-facebook" href="https://www.facebook.com/" target="_blank" class="portal-card-interactive p-5 flex items-start space-x-4 group">
+              <div class="w-12 h-12 rounded-xl bg-[#1877F2] flex items-center justify-center shrink-0 text-white shadow-lg group-hover:scale-110 transition-transform">
+                <i class="fa-brands fa-facebook-f text-2xl"></i>
+              </div>
+              <div class="flex-grow min-w-0 mt-1">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-sm font-bold text-white truncate">Facebook</h3>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-xs text-[#F472B6] opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </div>
+                <p class="text-xs text-[#CBD5E1]">林宣均</p>
+              </div>
+            </a>
+
+            <!-- Threads -->
+            <a id="social-link-threads" href="https://threads.net/@jun2nn_" target="_blank" class="portal-card-interactive p-5 flex items-start space-x-4 group">
+              <div class="w-12 h-12 rounded-xl bg-[#111] border border-gray-600 flex items-center justify-center shrink-0 text-white shadow-lg group-hover:scale-110 transition-transform">
+                <i class="fa-brands fa-threads text-2xl"></i>
+              </div>
+              <div class="flex-grow min-w-0 mt-1">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-sm font-bold text-white truncate">Threads</h3>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-xs text-[#F472B6] opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </div>
+                <p class="text-xs text-[#CBD5E1] font-mono">@jun2nn_</p>
+              </div>
+            </a>
+
+            <!-- LINE -->
+            <button onclick="openLineModal()" class="portal-card-interactive p-5 flex items-start space-x-4 text-left w-full group">
+              <div class="w-12 h-12 rounded-xl bg-[#00B900] flex items-center justify-center shrink-0 text-white shadow-lg group-hover:scale-110 transition-transform">
+                <i class="fa-brands fa-line text-2xl"></i>
+              </div>
+              <div class="flex-grow min-w-0 mt-1">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-sm font-bold text-white truncate">LINE</h3>
+                  <i class="fa-solid fa-qrcode text-xs text-[#F472B6] group-hover:text-white transition-colors"></i>
+                </div>
+                <p class="text-xs text-[#CBD5E1]">點擊獲取 LINE 資訊</p>
+              </div>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- TAB 2: 訪客留言板 -->
+        <div id="tab-content-guestbook" class="hidden space-y-6">
+          <div class="portal-card p-6 sm:p-8">
+            <h3 class="text-lg font-bold text-white mb-5 flex items-center">
+              <i class="fa-regular fa-comments mr-3 text-[#F472B6]"></i>
+              訪客留言板
+            </h3>
+            
+            <form id="guestbook-form" onsubmit="handleGuestbookSubmit(event)" class="space-y-5">
+              <div>
+                <label for="gb-name" class="block text-xs font-bold tracking-widest text-[#F472B6] mb-2">姓名</label>
+                <input type="text" id="gb-name" required placeholder="請輸入你的姓名" class="w-full rounded-lg px-4 py-3 text-sm text-white placeholder-[#94A3B8] focus:outline-none">
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center mb-2">
+                  <label for="gb-message" class="block text-xs font-bold tracking-widest text-[#F472B6]">留言內容</label>
+                  <span id="char-counter" class="text-xs font-mono text-[#94A3B8]">0 / 150</span>
+                </div>
+                <textarea id="gb-message" maxlength="150" rows="3" required placeholder="請輸入留言內容..." oninput="updateCharCount()" class="w-full rounded-lg p-4 text-sm text-white placeholder-[#94A3B8] focus:outline-none resize-none"></textarea>
+              </div>
+
+              <button type="submit" class="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-[#F472B6] to-[#EC4899] text-white text-sm font-bold rounded-lg hover:shadow-[0_0_20px_rgba(244,114,182,0.6)] transition-all duration-300 transform hover:-translate-y-1">
+                送出留言 <i class="fa-solid fa-paper-plane ml-2"></i>
+              </button>
+            </form>
+          </div>
+
+          <div id="guestbook-list" class="space-y-4"></div>
+        </div>
+
+        <!-- TAB 3: 關於我 -->
+        <div id="tab-content-about" class="hidden space-y-6">
+          <div class="portal-card p-6 sm:p-8 space-y-8">
+            <div>
+              <h3 class="text-xl font-bold text-white mb-4 flex items-center">
+                <i class="fa-solid fa-user text-[#F472B6] mr-3"></i> 個人簡介 & 3D 桌面寵物
+              </h3>
+              <p class="text-sm text-[#F1F5F9] leading-relaxed font-light">
+                你好！我是林宣均。右下角的 3D 鬍子史努比桌寵完美呈現了平滑跟隨滑鼠、左右轉向、跑步動畫、隨機跳躍、身體擺動與呼吸待機特效！
+              </p>
+            </div>
+
+            <div class="border-t border-[rgba(244,114,182,0.15)] pt-6">
+              <h3 class="text-xl font-bold text-white mb-4 flex items-center">
+                <i class="fa-solid fa-palette text-[#EC4899] mr-3"></i> 關於桌寵特色
+              </h3>
+              <p class="text-sm text-[#F1F5F9] leading-relaxed font-light">
+                本桌寵使用 Three.js 建構 3D 立體幾何模型（頭部、招牌鬍子、長耳、軀幹與四肢），具備流暢的互動行為與物理擺動。
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <!-- LINE Modal 彈出視窗 -->
+  <div id="line-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4 modal-backdrop">
+    <div class="portal-card bg-[#250D1C] max-w-sm w-full p-8 text-center shadow-[0_0_50px_rgba(244,114,182,0.3)] relative border border-[#F472B6]/40">
+      <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#00B900] to-transparent"></div>
+      
+      <h3 class="text-xl font-bold text-white mb-6 tracking-wide">加入 LINE 好友</h3>
+      
+      <div class="w-52 h-52 mx-auto bg-white p-3 rounded-xl mb-6 flex items-center justify-center overflow-hidden shadow-[0_0_20px_rgba(0,185,0,0.3)]">
+        <div id="line-qr-fallback" class="w-full h-full flex flex-col items-center justify-center bg-[#F0F0F0] text-gray-800 p-2 text-center rounded-lg border-2 border-dashed border-[#00B900]/50">
+          <i class="fa-brands fa-line text-6xl text-[#00B900] mb-2"></i>
+          <span class="text-xs font-bold text-gray-600 mt-2">掃描以加入好友</span>
+        </div>
+      </div>
+
+      <div class="bg-[rgba(40,15,30,0.8)] p-4 rounded-xl border border-[rgba(244,114,182,0.2)] mb-8 flex items-center justify-between">
+        <span class="text-xs font-bold tracking-widest text-[#F472B6]">LINE ID / 電話</span>
+        <span id="line-id-display" class="text-base font-mono font-bold text-white tracking-wider">0908980963</span>
+      </div>
+
+      <div class="flex space-x-4">
+        <button id="copy-line-btn" onclick="copyLineId()" class="flex-1 py-3 bg-[#00B900] text-white text-sm font-bold rounded-lg hover:bg-[#009900] hover:shadow-[0_0_15px_rgba(0,185,0,5)] transition-all">
+          <i class="fa-regular fa-copy mr-1"></i> 複製 ID
+        </button>
+        <button onclick="closeLineModal()" class="flex-1 py-3 bg-transparent text-white text-sm font-bold rounded-lg border border-[rgba(255,255,255,0.3)] hover:bg-[rgba(255,255,255,0.1)] transition-all">
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGuestbook();
+      initShootingStarTrail();
+      initDesktopPet3D();
+    });
+
+    // ==========================================
+    // Three.js 3D 鬍子史努比桌寵系統
+    // ==========================================
+    function initDesktopPet3D() {
+      const container = document.getElementById('pet-canvas-container');
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      // 場景與相機
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+      camera.position.set(0, 1.5, 6.5);
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+
+      // 燈光設定
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+      scene.add(ambientLight);
+
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+      directionalLight.position.set(5, 8, 5);
+      scene.add(directionalLight);
+
+      const pinkLight = new THREE.PointLight(0xF472B6, 2, 10);
+      pinkLight.position.set(-3, 2, 3);
+      scene.add(pinkLight);
+
+      // 材質定義 (黑白史努比搭配經典紳士鬍與粉紅腮紅)
+      const whiteMaterial = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.3 });
+      const blackMaterial = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 });
+      const blushMaterial = new THREE.MeshStandardMaterial({ color: 0xF472B6, roughness: 0.5, transparent: true, opacity: 0.6 });
+
+      // 桌寵根群組
+      const petGroup = new THREE.Group();
+      scene.add(petGroup);
+
+      // 身體群組 (支援呼吸、旋轉、跳躍)
+      const bodyGroup = new THREE.Group();
+      petGroup.add(bodyGroup);
+
+      // 軀幹
+      const torsoGeo = new THREE.CylinderGeometry(0.35, 0.45, 0.9, 16);
+      const torso = new THREE.Mesh(torsoGeo, whiteMaterial);
+      torso.position.y = -0.15;
+      bodyGroup.add(torso);
+
+      // 項圈
+      const collarGeo = new THREE.TorusGeometry(0.38, 0.06, 16, 32);
+      const collar = new THREE.Mesh(collarGeo, blackMaterial);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 0.28;
+      bodyGroup.add(collar);
+
+      // 頭部群組 (支援左右轉向與滑鼠跟隨)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.65, 0.1);
+      bodyGroup.add(headGroup);
+
+      // 頭部主體 (鼻端較突出的長方/球體組合)
+      const headMainGeo = new THREE.SphereGeometry(0.55, 32, 32);
+      headMainGeo.scale(1, 0.9, 1.2);
+      const headMain = new THREE.Mesh(headMainGeo, whiteMaterial);
+      headGroup.add(headMain);
+
+      // 招牌鼻子
+      const noseGeo = new THREE.SphereGeometry(0.12, 16, 16);
+      noseGeo.scale(1, 0.8, 1.3);
+      const nose = new THREE.Mesh(noseGeo, blackMaterial);
+      nose.position.set(0, 0.05, 0.68);
+      headGroup.add(nose);
+
+      // 招牌黑色大鬍子 (Moustache)
+      const mustacheShape = new THREE.Shape();
+      mustacheShape.moveTo(-0.35, 0);
+      mustacheShape.bezierCurveTo(-0.4, 0.15, -0.2, 0.25, 0, 0.05);
+      mustacheShape.bezierCurveTo(0.2, 0.25, 0.4, 0.15, 0.35, 0);
+      mustacheShape.bezierCurveTo(0.3, -0.2, 0.1, -0.05, 0, -0.1);
+      mustacheShape.bezierCurveTo(-0.1, -0.05, -0.3, -0.2, -0.35, 0);
+
+      const extrudeSettings = { depth: 0.08, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.02, bevelThickness: 0.02 };
+      const mustacheGeo = new THREE.ExtrudeGeometry(mustacheShape, extrudeSettings);
+      mustacheGeo.center();
+      const mustache = new THREE.Mesh(mustacheGeo, blackMaterial);
+      mustache.position.set(0, -0.12, 0.58);
+      mustache.scale.set(0.9, 0.9, 0.9);
+      headGroup.add(mustache);
+
+      // 眼睛
+      const eyeGeo = new THREE.SphereGeometry(0.06, 16, 16);
+      eyeGeo.scale(0.5, 1.8, 1);
+      const leftEye = new THREE.Mesh(eyeGeo, blackMaterial);
+      leftEye.position.set(-0.18, 0.18, 0.48);
+      leftEye.rotation.z = -0.15;
+      headGroup.add(leftEye);
+
+      const rightEye = new THREE.Mesh(eyeGeo, blackMaterial);
+      rightEye.position.set(0.18, 0.18, 0.48);
+      rightEye.rotation.z = 0.15;
+      headGroup.add(rightEye);
+
+      // 長耳朵 (垂耳)
+      const earGeo = new THREE.CylinderGeometry(0.12, 0.2, 0.65, 16);
+      earGeo.scale(1, 1, 0.4);
+      
+      const leftEar = new THREE.Mesh(earGeo, blackMaterial);
+      leftEar.position.set(-0.52, -0.05, -0.05);
+      leftEar.rotation.z = 0.35;
+      leftEar.rotation.x = -0.2;
+      headGroup.add(leftEar);
+
+      const rightEar = new THREE.Mesh(earGeo, blackMaterial);
+      rightEar.position.set(0.52, -0.05, -0.05);
+      rightEar.rotation.z = -0.35;
+      rightEar.rotation.x = -0.2;
+      headGroup.add(rightEar);
+
+      // 四肢 (跑步動畫控制)
+      const legGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.5, 16);
+      
+      const frontLeftLeg = new THREE.Mesh(legGeo, whiteMaterial);
+      frontLeftLeg.position.set(-0.2, -0.65, 0.2);
+      bodyGroup.add(frontLeftLeg);
+
+      const frontRightLeg = new THREE.Mesh(legGeo, whiteMaterial);
+      frontRightLeg.position.set(0.2, -0.65, 0.2);
+      bodyGroup.add(frontRightLeg);
+
+      const backLeftLeg = new THREE.Mesh(legGeo, whiteMaterial);
+      backLeftLeg.position.set(-0.2, -0.65, -0.2);
+      bodyGroup.add(backLeftLeg);
+
+      const backRightLeg = new THREE.Mesh(legGeo, whiteMaterial);
+      backRightLeg.position.set(0.2, -0.65, -0.2);
+      bodyGroup.add(backRightLeg);
+
+      // 桌寵行為與移動控制變數
+      let targetX = 0, targetY = -0.5;
+      let petPosX = 0, petPosY = -0.5;
+      let isJumping = false;
+      let jumpTime = 0;
+      let clock = new THREE.Clock();
+
+      // 監聽滑鼠在整個視窗上的位置，轉換為 3D 世界坐標供桌寵跟隨移動
+      window.addEventListener('mousemove', (e) => {
+        const normX = (e.clientX / window.innerWidth) * 2 - 1;
+        const normY = -((e.clientY / window.innerHeight) * 2 - 1);
+        
+        // 設定桌寵可以移動的範圍
+        targetX = Math.max(-2.5, Math.min(2.5, normX * 2.8));
+        targetY = Math.max(-1.8, Math.min(1.4, normY * 1.5));
+      });
+
+      // 隨機跳躍計時器
+      setInterval(() => {
+        if (!isJumping && Math.random() > 0.4) {
+          isJumping = true;
+          jumpTime = 0;
+        }
+      }, 3500);
+
+      // 動畫循環
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsedTime = clock.getElapsedTime();
+
+        // 1. 桌面寵物平滑跟隨滑鼠移動 (Smooth chasing / wandering)
+        const dx = targetX - petPosX;
+        const dy = targetY - petPosY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        // 當距離大於閾值時，桌寵會向滑鼠跑步移動
+        if (dist > 0.05) {
+          petPosX += dx * 0.045;
+          petPosY += dy * 0.045;
+        }
+
+        petGroup.position.x = petPosX;
+        petGroup.position.y = petPosY;
+
+        // 2. 左右轉向 (根據移動方向旋轉身體面向)
+        if (Math.abs(dx) > 0.01) {
+          const targetRotationY = dx > 0 ? 0.6 : -0.6;
+          petGroup.rotation.y += (targetRotationY - petGroup.rotation.y) * 0.1;
+        } else {
+          petGroup.rotation.y *= 0.92;
+        }
+
+        // 3. 跑步與走路動畫 (當距離滑鼠有一段距離或正在移動時觸發跑步)
+        const isRunning = dist > 0.08;
+        if (isRunning) {
+          const runSpeed = elapsedTime * 25;
+          frontLeftLeg.rotation.x = Math.sin(runSpeed) * 0.8;
+          frontRightLeg.rotation.x = -Math.sin(runSpeed) * 0.8;
+          backLeftLeg.rotation.x = -Math.sin(runSpeed) * 0.8;
+          backRightLeg.rotation.x = Math.sin(runSpeed) * 0.8;
+          
+          bodyGroup.position.y = Math.sin(runSpeed * 2) * 0.08;
+        } else {
+          // 6. 待機呼吸與自然身體浮動
+          const breath = Math.sin(elapsedTime * 2.5) * 0.035;
+          bodyGroup.position.y = breath;
+          
+          frontLeftLeg.rotation.x *= 0.9;
+          frontRightLeg.rotation.x *= 0.9;
+          backLeftLeg.rotation.x *= 0.9;
+          backRightLeg.rotation.x *= 0.9;
+        }
+
+        // 4. 隨機跳躍行為
+        if (isJumping) {
+          jumpTime += 0.08;
+          const jumpHeight = Math.abs(Math.sin(jumpTime * Math.PI)) * 0.65;
+          petGroup.position.y = petPosY + jumpHeight;
+          if (jumpTime >= Math.PI) {
+            isJumping = false;
+          }
+        }
+
+        // 5. 旋轉與側向擺動
+        const swing = Math.sin(elapsedTime * 3.5) * 0.08;
+        headGroup.rotation.z = swing;
+        torso.rotation.z = swing * 0.5;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    // ==========================================
+    // 頁面其他互動函式
+    // ==========================================
+    let lastX = 0, lastY = 0;
+    function initShootingStarTrail() {
+      let lastTime = 0;
+      window.addEventListener('mousemove', (e) => {
+        const currentTime = Date.now();
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        if (currentTime - lastTime > 25) {
+          lastTime = currentTime;
+          createStar(e.clientX, e.clientY, dx, dy);
+        }
+      });
+    }
+
+    function createStar(x, y, dx, dy) {
+      const star = document.createElement('div');
+      star.className = 'shooting-star';
+      
+      const angle = Math.atan2(dy, dx);
+      const scatterDist = 25 + Math.random() * 25;
+      const targetDx = -Math.cos(angle) * scatterDist + (Math.random() - 0.5) * 12;
+      const targetDy = -Math.sin(angle) * scatterDist + (Math.random() - 0.5) * 12;
+
+      star.style.setProperty('--dx', `${targetDx}px`);
+      star.style.setProperty('--dy', `${targetDy}px`);
+      star.style.left = `${x}px`;
+      star.style.top = `${y}px`;
+      
+      document.body.appendChild(star);
+      setTimeout(() => star.remove(), 600);
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['social', 'guestbook', 'about'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const content = document.getElementById(`tab-content-${t}`);
+        if (t === tabName) {
+          btn.classList.add('active');
+          content.classList.remove('hidden');
+        } else {
+          btn.classList.remove('active');
+          content.classList.add('hidden');
+        }
+      });
+    }
+
+    function openLineModal() {
+      document.getElementById('line-modal').classList.remove('hidden');
+    }
+
+    function closeLineModal() {
+      document.getElementById('line-modal').classList.add('hidden');
+      const btn = document.getElementById('copy-line-btn');
+      btn.innerHTML = '<i class="fa-regular fa-copy mr-1"></i> 複製 ID';
+    }
+
+    function copyLineId() {
+      const lineId = "0908980963";
+      const dummy = document.createElement("textarea");
+      document.body.appendChild(dummy);
+      dummy.value = lineId;
+      dummy.select();
+      document.execCommand("copy");
+      document.body.removeChild(dummy);
+
+      const btn = document.getElementById('copy-line-btn');
+      btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i> 複製成功';
+    }
+
+    const STORAGE_KEY = 'student_portal_guestbook';
+
+    function getMessages() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveMessages(messages) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+      } catch (e) {
+        console.error("無法儲存留言數據");
+      }
+    }
+
+    function updateCharCount() {
+      const msgInput = document.getElementById('gb-message');
+      const counter = document.getElementById('char-counter');
+      counter.textContent = `${msgInput.value.length} / 150`;
+    }
+
+    function handleGuestbookSubmit(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('gb-name');
+      const msgInput = document.getElementById('gb-message');
+
+      const name = nameInput.value.trim();
+      const message = msgInput.value.trim();
+
+      if (!name || !message) return;
+
+      const newMsg = {
+        id: Date.now().toString(),
+        name: name,
+        message: message,
+        date: new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute:'2-digit' })
+      };
+
+      const messages = getMessages();
+      messages.unshift(newMsg);
+      saveMessages(messages);
+
+      nameInput.value = '';
+      msgInput.value = '';
+      updateCharCount();
+      renderGuestbook();
+    }
+
+    function deleteMessage(id) {
+      let messages = getMessages();
+      messages = messages.filter(m => m.id !== id);
+      saveMessages(messages);
+      renderGuestbook();
+    }
+
+    function renderGuestbook() {
+      const listContainer = document.getElementById('guestbook-list');
+      const messages = getMessages();
+
+      if (messages.length === 0) {
+        listContainer.innerHTML = `
+          <div class="portal-card p-10 text-center border-dashed border-[#F472B6]/30">
+            <i class="fa-regular fa-comments text-4xl text-[#F472B6]/50 mb-3 block"></i>
+            <p class="text-sm text-[#CBD5E1]">目前還沒有留言，快來留下第一則訊息吧！</p>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = messages.map(msg => `
+        <div class="portal-card p-5 space-y-3 relative group hover:border-[#F472B6]/50 transition-colors">
+          <div class="flex items-center justify-between border-b border-[rgba(255,255,255,0.05)] pb-2">
+            <span class="text-sm font-bold text-[#F472B6] flex items-center">
+              <i class="fa-solid fa-user mr-2 opacity-70"></i> ${escapeHtml(msg.name)}
+            </span>
+            <div class="flex items-center space-x-4">
+              <span class="text-[11px] font-mono text-[#94A3B8]">${msg.date}</span>
+              <button onclick="deleteMessage('${msg.id}')" class="text-xs text-[#94A3B8] hover:text-[#F43F5E] transition-colors opacity-0 group-hover:opacity-100">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+          <p class="text-sm text-[#F1F5F9] leading-relaxed break-words font-light">${escapeHtml(msg.message)}</p>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
